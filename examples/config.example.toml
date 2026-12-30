@@ -1,0 +1,45 @@
+# V3 CLI 配置示例。使用前修改本机路径与远端域名。
+schema_version = 1
+
+[defaults]
+profile = "colab-l4"
+generate = "krea2"
+edit = "qwen"
+video = "wan22"
+
+[paths]
+workspace = "D:/AI/CreativeStudio"
+inputs = ["assets"]
+outputs = "outputs"
+workflows = "workflows"
+
+[profiles.colab-l4]
+backend = "drive"
+gpu = "l4"
+hub = "G:/My Drive/ComfyUI_Hub"
+contract = "v2"
+
+[profiles.colab-a100]
+backend = "drive"
+gpu = "a100"
+hub = "G:/My Drive/ComfyUI_Hub"
+contract = "v2"
+
+[profiles.local]
+backend = "http"
+gpu = "auto"
+url = "http://127.0.0.1:8188"
+
+[profiles.remote]
+backend = "http"
+gpu = "auto"
+url = "https://comfy.example.com"
+auth = "cloudflare"
+client_id_env = "CF_CLIENT_ID"
+client_secret_env = "CF_CLIENT_SECRET"
+
+[limits]
+max_image_bytes = 20971520
+max_image_pixels = 25000000
+poll_interval = "5s"
+http_timeout = "90s"
