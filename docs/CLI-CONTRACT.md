@@ -1,14 +1,14 @@
 # starcomfyctl CLI 契约 1.0
 
-2026-12-26 · 面向 Go 开发、Agent 集成、测试及代码审查 · 规范基线，待实现
+面向 Go 开发、Agent 集成、测试及代码审查
 
 ## 1　效力与交付布局
 
-本规范冻结 V3.1 首版公开接口。项目落地时将本文置于 docs/CLI-CONTRACT.md，将 SKILL.md 置于 skills/starcomfyctl/SKILL.md，分发到 Antigravity 工作区时复制到 .agents/skills/starcomfyctl/SKILL.md。将 contract_test.py 置于 tests/。Skill 本身无运行脚本依赖，测试不随 Skill 自动执行。
+本规范冻结首版公开接口。本文位于 docs/CLI-CONTRACT.md，Skill 位于 skills/starcomfyctl/SKILL.md（分发到 Antigravity 工作区时同步至 .agents/skills/starcomfyctl/SKILL.md），契约测试位于 tests/contract_test.py。Skill 本身无运行脚本依赖，测试不随 Skill 自动执行。
 
-- CLI 行为以本规范为准，V3.1 继续定义架构和部署，SKILL.md 指导 Agent 使用。冲突时先修订契约再实现，禁止靠修改 Skill 绕过失败。
-- “必须”是发布条件。“建议”允许在记录原因后调整。版本号分别维护，架构 V3.1、CLI 契约 1.0、JSON schema_version 整数 1、二进制 SemVer 互相独立。
-- 本版细化 V3.1 的空成品、重复 ID、输出目录、错误分支与等待行为。新增 jobs list --request-id 用于响应丢失后的本地定位。HTTP 或 Drive 已发布的任务绝不自动跨后端重投。
+- CLI 行为以本规范为准，[ARCHITECTURE.md](ARCHITECTURE.md) 定义架构和部署，SKILL.md 指导 Agent 使用。冲突时先修订契约再实现，禁止靠修改 Skill 绕过失败。
+- “必须”是发布条件。“建议”允许在记录原因后调整。版本号分别维护，CLI 契约（1.0）、JSON schema_version（整数 1）与二进制发布 SemVer 互相独立。
+- 本规范明确空成品、重复 ID、输出目录、错误分支与等待行为，并提供 jobs list --request-id 用于响应丢失后的本地定位。HTTP 或 Drive 已发布的任务绝不自动跨后端重投。
 - 首版不开放 --watch、--frames、--fps、--width、--height、--steps、--cfg、--force、批量、取消、显存清理、云端守护或 mcp serve。未来新增能力须更新契约及配套验收。不得解析后无声忽略。
 
 ## 2　语法和配置
@@ -25,7 +25,7 @@ GLOBAL = [--config PATH] [--profile NAME] [--json] [--no-input]
 5. Profile 策略为显式 --profile、STARCOMFYCTL_PROFILE、defaults.profile。未定义的名称报 PROFILE_NOT_FOUND。旧任务只使用入库时冻结的 Profile、后端类型与目标标识，密钥按当前引用读取。目标被修改时拒绝访问并返回 TARGET_CHANGED。历史命令不接受 --profile，避免误以为能迁移任务。版本、初始化、profile list/use 也不接受该选项。
 6. 除 init、version、帮助，命令需要配置。version 无需文件或网络。init 仅创建缺失配置及本地必需目录，已存在则保留，不写凭据，不创建远端目录。profile use 仅原子更新 defaults.profile，保留其他值。并发写配置需互斥。
 7. --profile 等名称采用字母数字起始的 ASCII 字母、数字、连字符或下划线，1–64 字符。工作流名同规则，最长 128，禁止路径和 .json 扩展。request_id 区分大小写，匹配 ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$。job_id 匹配 ^[0-9a-f]{32}$，格式错误退出 2，格式正确但不存在退出 9。
-8. 路径相对 paths.workspace，配置中的 workspace 和 hub 必须是绝对路径。inputs、outputs、workflows 可相对 workspace。所有相对位置按同一规则解析，不能从当前 shell 目录猜测。V3.1 的其他配置项保持有效。
+8. 路径相对 paths.workspace，配置中的 workspace 和 hub 必须是绝对路径。inputs、outputs、workflows 可相对 workspace。所有相对位置按同一规则解析，不能从当前 shell 目录猜测。
 
 ### 最小配置样例
 
@@ -59,7 +59,7 @@ client_id_env = "CF_CLIENT_ID"
 client_secret_env = "CF_CLIENT_SECRET"
 ```
 
-其他约定沿用 V3.1。轮询间隔默认 5s，HTTP 单次请求超时 90s。命令总截止时间优先于单次请求。配置中的认证项只允许凭据引用，不在输出中回显。HTTP 明文仅限回环，远程必须用 HTTPS 并校验证书。拒绝携带用户信息、查询串、片段的服务地址。禁止带凭据跟随重定向。
+其他配置约定见 [ARCHITECTURE.md](ARCHITECTURE.md)。轮询间隔默认 5s，HTTP 单次请求超时 90s。命令总截止时间优先于单次请求。配置中的认证项只允许凭据引用，不在输出中回显。HTTP 明文仅限回环，远程必须用 HTTPS 并校验证书。拒绝携带用户信息、查询串、片段的服务地址。禁止带凭据跟随重定向。
 
 ## 3　完整 P0 命令表
 
@@ -119,7 +119,7 @@ S = (--prompt TEXT | --prompt-file PATH)
 1. 模型优先级为参数、对应 defaults 字段、内置默认 krea2 / qwen / wan22。模型与动作不匹配或图数越界退出 2。设备不兼容、缺工作流、实际节点不支持的参数退出 4。不得隐式切换工作流族或截断输入。
 2. Drive 只接受 gpu=l4 或 a100，匹配 Notebook 内置图。HTTP 的 auto 读取 /system_stats，L4 选 l4，A100 总显存 ≥70 GiB 选 a100。低于阈值的 A100、未知型号或设备选择有歧义时报 GPU_SELECTION_REQUIRED，允许用户显式配置合适的低配 Profile。阈值仅为调度策略。
 3. 内置 submit 必须与 Profile 档位一致。自定义图仅能通过 HTTP 显式 submit，必须来自可信工作流目录，不得同名覆盖。每次扫描最新文件，正式提交绑定图摘要。名称碰撞、缺图、节点循环或绑定歧义在推理前失败。
-4. 仅修改允许的直值字段。PROMPT、NEG、IMAGE_1 等标题按 V3.1 解析。种子只写入参与加噪的 seed 或 noise_seed。Krea 风格按输入顺序追加 LoadImage 至 image2、image3。禁止把节点连接数组替换为字符串。工作流能力以实际图为准。
+4. 仅修改允许的直值字段。PROMPT、NEG、IMAGE_1 等标题按 [ARCHITECTURE.md](ARCHITECTURE.md) 解析。种子只写入参与加噪的 seed 或 noise_seed。Krea 风格按输入顺序追加 LoadImage 至 image2、image3。禁止把节点连接数组替换为字符串。工作流能力以实际图为准。
 5. 预检与执行要使用同一份规范化计划逻辑。预检不锁资源，正式提交重新确认能力。发生模型、GPU 或素材变化时先让用户知晓再执行。首版无服务端预留或预检令牌。
 
 ## 5　JSON 线协议
@@ -223,4 +223,4 @@ python ./tests/contract_test.py --binary ./starcomfyctl.exe
 
 脚本覆盖受控的 CLI 成功与失败路径，使用临时目录和回环模拟服务，不替代完整 ComfyUI 节点验证。开发者需要用真实版本的 /object_info 补充集成测试。任何测试失败均需保留退出码和脱敏证据，不得将未实现命令标为已通过。
 
-本规范没有发布任何二进制。SKILL.md 是项目级调用说明。实现达到上述门槛后再启用实际生成。
+SKILL.md 是项目级调用说明，预编译二进制通过 GitHub Releases 发布。

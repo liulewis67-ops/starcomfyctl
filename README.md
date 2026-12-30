@@ -1,6 +1,6 @@
-# starcomfyctl · V3.1
+# starcomfyctl
 
-Go CLI 与 Agent 调用规范，2026-12-27。当前交付包含 Go CLI、技术设计、CLI 契约 1.0、Skill、测试和推理素材，可直接从 Releases 下载预编译二进制或使用 Notebook 手动运行任务。
+Go CLI 与 Agent 调用规范。包含 Go CLI、技术设计、CLI 契约 1.0、Skill、测试和推理素材，可直接从 Releases 下载预编译二进制或使用 Notebook 手动运行任务。
 
 | 目标 | 入口 |
 |---|---|

@@ -1,16 +1,14 @@
-# starcomfyctl · V3.1 技术设计与实施指南
-
-**设计基线**　2026-12-27 校订　｜　**状态**　待实现
+# starcomfyctl 技术设计与实施指南
 
 `starcomfyctl` 是面向开发者和 AI Agent 的 ComfyUI 命令行客户端。项目名、可执行文件、配置目录和 Skill 名统一使用小写 `starcomfyctl`。Windows 可执行文件为 `starcomfyctl.exe`。
 
-本文是开发与验收依据。V3 命令是目标接口，当前可以运行的是 配套 Notebook。文档版本号独立于二进制发布版本。
+本文是架构设计与验收依据。
 
 ## 1　部署决策
 
 **将 starcomfyctl 定位为 ComfyUI 原生 API 的 Go 客户端。** Go 程序在用户电脑上运行，负责组织任务、发送请求、记录状态和取回结果。GPU 主机上的 ComfyUI Python 进程负责加载模型、执行节点与调用 PyTorch。只要客户端可以访问该服务，就无须额外部署 FastAPI、Go 守护进程或 Python MCP 中转程序。
 
-| V3.1 决策 | 实施影响 |
+| 架构决策 | 实施影响 |
 |---|---|
 | 以原生 HTTP 为主接口 | 先在回环地址打通提交、查询、下载，再接受保护的远程地址 |
 | WebSocket 是可选进度通道 | 短进程可提交即退出，后续进程凭任务记录继续查询 |
@@ -20,7 +18,7 @@
 
 **对现有用户的影响。** 已有 Colab 和 Drive 的用户继续走第 3.1 节。具备可访问 ComfyUI 端点的用户可直接走第 3.2 节。开发顺序不改变用户的默认 Profile。两个后端沿用同一种本地任务编号格式。
 
-| 需要 | V3 决策 | 理由 |
+| 需要 | 架构决策 | 理由 |
 |---|---|---|
 | Antigravity 日常使用 | 一个 Skill 调用 CLI | 模型选择和提示词策略按需读取，命令也能人工复现 |
 | 本地实现 | Go Core + Cobra，默认短进程 | CLI 退出后依靠 SQLite 恢复任务，Windows 端免装 Python |
@@ -92,7 +90,7 @@ starcomfyctl fetch $r.data.job_id --output ./outputs/art-001 --json
 
 ### 3.2　原生 API 直连
 
-**先验证服务，再使用 CLI。** 以下两行可直接在已启动本机 ComfyUI 的 Windows PowerShell 中运行，不依赖 V3 二进制。仅用于本机回环，远程地址按第 4 节配置认证。
+**先验证服务，再使用 CLI。** 以下两行可直接在已启动本机 ComfyUI 的 Windows PowerShell 中运行，不依赖 `starcomfyctl` 二进制。仅用于本机回环，远程地址按第 4 节配置认证。
 
 ```powershell
 $base = 'http://127.0.0.1:8188'
@@ -102,7 +100,7 @@ Invoke-RestMethod -Uri "$base/queue" -TimeoutSec 10 | Select-Object queue_runnin
 
 若连接被拒绝，先在 GPU 主机上检查服务与监听地址。若源站正常、远端返回登录页，检查网关与鉴权。设备接口返回 JSON 仅证明网络可达，模型仍需单独验证。
 
-**以下为 V3.1 目标命令**，使用独立 GPU 主机。若服务就在本机，可将 remote 改为 local。
+**以下为常用命令示例**，使用独立 GPU 主机。若服务就在本机，可将 remote 改为 local。
 
 ```powershell
 starcomfyctl doctor --profile remote --json
@@ -395,4 +393,4 @@ HTTP 适配器负责组合 History 与 Queue，核心层统一解释状态。His
 - [原生路由说明](https://docs.comfy.org/development/comfyui-server/comms_routes) · [WebSocket 消息说明](https://docs.comfy.org/development/comfyui-server/comms_messages)
 - [ComfyUI 服务端](https://github.com/Comfy-Org/ComfyUI/blob/master/server.py) · [官方工作流仓库](https://github.com/Comfy-Org/workflow_templates) · [Colab 使用限制](https://research.google.com/colaboratory/faq.html) · [Cloudflare 服务令牌](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
 
-本文已依据随包文件核对预设名称和 Drive 请求字段，并对照 ComfyUI 服务端路由与事件文档。设计中的 CLI、SQLite、Skill 与 Go MCP 适配器尚未发布，验收清单记录的是后续必须验证的行为。
+本文已依据随包文件核对预设名称和 Drive 请求字段，并对照 ComfyUI 服务端路由与事件文档。Go MCP 适配器规划于后续阶段，验收清单记录的是持续需要验证的行为。

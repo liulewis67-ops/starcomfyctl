@@ -1,4 +1,4 @@
-# V3 CLI 配置示例。使用前修改本机路径与远端域名。
+# starcomfyctl CLI 配置示例。使用前修改本机路径与远端域名。
 schema_version = 1
 
 [defaults]

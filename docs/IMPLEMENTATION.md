@@ -45,4 +45,4 @@ python ./tests/contract_test.py --binary ./starcomfyctl.exe
 
 ## 校验记录
 
-2026-12-27 已核对 12 套工作流及 Notebook 内嵌数据。V3 测试脚本仅完成静态编译和帮助入口检查。没有执行真实 GPU、Cloudflare Access 或 Colab 联调。验收通过的范围不得扩大。
+已核对 12 套工作流及 Notebook 内嵌数据，并通过 Go 单元测试与本地离线契约测试。没有执行真实 GPU、Cloudflare Access 或 Colab 联调，验收通过的范围不得扩大。
