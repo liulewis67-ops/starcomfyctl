@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run unit tests
+        run: go test ./...
+
+      - name: Build cross-platform binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+
+          targets=(
+            "windows amd64 .exe"
+            "windows arm64 .exe"
+            "darwin arm64 "
+            "darwin amd64 "
+            "linux amd64 "
+            "linux arm64 "
+          )
+
+          for target in "${targets[@]}"; do
+            read -r goos goarch ext <<< "$target"
+            out="dist/starcomfyctl-${goos}-${goarch}${ext}"
+            echo "Building ${out} (version=${VERSION})..."
+            CGO_ENABLED=0 GOOS="${goos}" GOARCH="${goarch}" \
+              go build -trimpath \
+              -ldflags "-s -w -X starcomfyctl/internal/apperr.AppVersion=${VERSION}" \
+              -o "${out}" ./cmd/starcomfyctl
+          done
+
+          (cd dist && sha256sum starcomfyctl-* > checksums.txt)
+          ls -lh dist/
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --title "starcomfyctl ${TAG}" \
+              --generate-notes
+          fi

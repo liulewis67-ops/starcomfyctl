@@ -5,7 +5,48 @@ description: 通过 starcomfyctl 调用 ComfyUI 生图、参考画风、按指�
 
 # starcomfyctl
 
-按 CLI 契约 1 操作。目标是一次明确的创作请求只提交一次，并把用户带到可核对的结果或准确的下一步。仅使用已安装的可信 starcomfyctl。示例中的路径、Profile、编号和素材均须替换为本次实际值。
+按 CLI 契约 1 操作。目标是一次明确的创作请求只提交一次，并把用户带到可核对的结果或准确的下一步。仅使用官方发布的或已安装的可信 starcomfyctl。示例中的路径、Profile、编号和素材均须替换为本次实际值。
+
+## 安装与下载（无需 Go 环境）
+
+官方仓库与 Release 地址：
+
+- 仓库：`https://github.com/liulewis67-ops/starcomfyctl`
+- 最新 Release：`https://github.com/liulewis67-ops/starcomfyctl/releases/latest`
+- SHA256 校验文件：`https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/checksums.txt`
+
+按当前操作系统与架构选择对应的官方直链（`releases/latest/download/` 始终指向最新正式版）：
+
+| 平台 | 架构 | 下载直链 |
+|---|---|---|
+| Windows | x64 (`amd64`) | `https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/starcomfyctl-windows-amd64.exe` |
+| Windows | ARM64 (`arm64`) | `https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/starcomfyctl-windows-arm64.exe` |
+| macOS | Apple Silicon (`arm64`) | `https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/starcomfyctl-darwin-arm64` |
+| macOS | Intel (`amd64`) | `https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/starcomfyctl-darwin-amd64` |
+| Linux | x64 (`amd64`) | `https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/starcomfyctl-linux-amd64` |
+| Linux | ARM64 (`arm64`) | `https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/starcomfyctl-linux-arm64` |
+
+Windows（PowerShell，x64 示例）下载并验证：
+
+```powershell
+$binDir = Join-Path $HOME ".local\bin"
+New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+$binPath = Join-Path $binDir "starcomfyctl.exe"
+Invoke-WebRequest -Uri "https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/starcomfyctl-windows-amd64.exe" -OutFile $binPath
+& $binPath version --json
+```
+
+macOS / Linux 下载并验证（将 `darwin-arm64` 按上表替换为实际平台，如 `darwin-amd64`、`linux-amd64`、`linux-arm64`）：
+
+```bash
+mkdir -p "$HOME/.local/bin"
+curl -fL "https://github.com/liulewis67-ops/starcomfyctl/releases/latest/download/starcomfyctl-darwin-arm64" -o "$HOME/.local/bin/starcomfyctl"
+chmod +x "$HOME/.local/bin/starcomfyctl"
+"$HOME/.local/bin/starcomfyctl" version --json
+```
+
+- 建议下载 `checksums.txt` 比对对应文件的 SHA256 校验值；若未将 `$HOME/.local/bin` 加入 `PATH`，可直接用绝对路径调用。
+- 首次初始化配置可运行 `starcomfyctl init --json`，再按需编辑生成的配置文件。
 
 ## 先判断需要做什么
 
@@ -26,7 +67,7 @@ starcomfyctl doctor --profile colab-l4 --json
 starcomfyctl workflow list --profile colab-l4 --json
 ```
 
-1. 若命令不存在、schema_version 不是 1、输出不是单个 JSON 对象，停止执行并说明缺失项。命令尚未实现时只提供计划。不要自动安装软件、读取密钥或改用原始 HTTP、其他 MCP、其他模型或收费服务。
+1. 若 `starcomfyctl` 未安装，请按上方「安装与下载」仅从官方 GitHub Releases（`https://github.com/liulewis67-ops/starcomfyctl/releases/latest`）下载对应平台的二进制文件并验证 `version --json`（无需 Go 环境；若用户未明确要求自动下载，可先确认安装路径再执行）。若 `schema_version` 不是 1 或输出不是单个 JSON 对象，停止执行并说明缺失项。不要从非官方来源安装软件、读取密钥或改用原始 HTTP、其他 MCP、其他模型或收费服务。
 2. 新任务优先采用用户指定的 Profile，其次采用 CLI 返回的当前 Profile。提交与预检始终显式传同一个 --profile。不要调用 profile use 改写其他会话的默认值。已有任务按 job_id 绑定的原环境查询。
 3. 对共享输出目录、凭据或硬件有变更时重新检查。Drive 的 doctor 只能检查本机交接条件。切换 Profile 无法给 Colab 切卡，不能据此声称 A100 已就绪。
 4. 命令始终携带 --json，解析 stdout 和退出码，忽略未知附加字段。stderr 仅用于脱敏诊断。不要把用户文本拼进可执行脚本。优先使用参数数组。长文本、引号或多行提示词用输入根目录下的 UTF-8 文本文件配合 --prompt-file。

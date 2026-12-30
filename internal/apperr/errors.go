@@ -5,10 +5,12 @@ import "fmt"
 // Version and contract constants.
 const (
 	AppName         = "starcomfyctl"
-	AppVersion      = "0.1.0"
 	ContractVersion = "1.0"
 	SchemaVersion   = 1
 )
+
+// AppVersion is the CLI release version (overridable via -ldflags "-X starcomfyctl/internal/apperr.AppVersion=...").
+var AppVersion = "0.1.0"
 
 // Exit codes defined by CLI Contract 1.0 section 6.3.
 const (
